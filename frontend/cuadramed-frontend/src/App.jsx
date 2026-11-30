@@ -7,6 +7,7 @@ import { Routes, Route, Navigate, useNavigate } from 'react-router-dom'
 import RutaProtegida from './components/RutaProtegida'
 import PaginaGrupo from "./pages/PaginaGrupos.jsx";
 import PaginaDetalleGrupo from "./pages/PaginaDetalleGrupo.jsx";
+import PaginaPerfil from "./pages/PaginaPerfil.jsx";
 
 function sesionDesdeToken() {
     const token = localStorage.getItem('token')
@@ -84,15 +85,21 @@ function App() {
 
             <Route path="*" element={<Navigate to="/panel" />} />
 
-            <Route path='/grupos' element={
+            <Route path='/grupo' element={
                                        <RutaProtegida usuario={usuario}>
                                           <PaginaGrupo/>
                                        </RutaProtegida>
                                   }/>
 
-            <Route path="/grupos/:id" element={
+            <Route path="/grupo/:id" element={
                                            <RutaProtegida usuario={usuario}>
                                               <PaginaDetalleGrupo />
+                                          </RutaProtegida>
+                                      } />
+
+            <Route path="/medico/:id" element={
+                                           <RutaProtegida usuario={usuario}>
+                                              <PaginaPerfil />
                                           </RutaProtegida>
                                       } />
 

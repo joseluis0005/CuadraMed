@@ -24,7 +24,7 @@ export default function UserPanel({ usuario, handleLogout }) {
             Probar
         </button>
 
-        <Link to="/grupos">Ver grupos</Link>
+        <Link to="/grupo">Ver grupos</Link>
     </div>
   )
 }

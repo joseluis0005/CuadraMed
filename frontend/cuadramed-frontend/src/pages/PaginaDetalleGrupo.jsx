@@ -40,14 +40,14 @@ export default function PaginaDetalleGrupo() {
                 {miembros.map(u => (
                     <tr key={u.id}>
                         <td>{u.id}</td>
-                        <td>{u.nombre}</td>
+                        <td><Link to={`/medico/${u.id}`}>{u.nombre}</Link></td>
                         <td>{u.email}</td>
                         <td>{u.telefono}</td>
                     </tr>
                 ))}
                 </tbody>
             </table>
-            <Link to="/grupos">Volver</Link>
+            <Link to="/grupo">Volver</Link>
         </div>
     )
 }

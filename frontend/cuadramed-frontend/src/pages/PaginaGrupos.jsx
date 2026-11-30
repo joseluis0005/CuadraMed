@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import cliente from '../api/cliente'
+import {Link} from "react-router-dom";
 
 export default function PaginaGrupos() {
     const [grupos, setGrupos] = useState([])
@@ -73,10 +74,6 @@ export default function PaginaGrupos() {
                 <button type="submit">Crear grupo</button>
             </form>
 
-
-
-
-
             {error && <p style={{ color: 'red' }}>{error}</p>}
 
             {grupos.length === 0 && !error && <p>No hay grupos todavía.</p>}
@@ -93,7 +90,7 @@ export default function PaginaGrupos() {
                     <tbody>
                     {grupos.map(g => (
                         <tr key={g.id}>
-                            <td>{g.nombre}</td>
+                            <td><Link to={`/grupo/${g.id}`}>{g.nombre}</Link></td>
                             <td>{g.especialidad}</td>
                             <td>{g.responsable?.nombre}</td>
                         </tr>
