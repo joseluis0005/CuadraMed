@@ -19,8 +19,12 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.util.List;
 
 @Configuration
-@EnableMethodSecurity
+
 public class ConfigSeguridad {
+
+    @Value("${cuadramed.seguridad.desactivada:false}")
+    private boolean seguridadDesactivada;
+
     @Autowired
     private JwtFiltroAutenticacion jwtFiltroAutenticacion;
 
@@ -38,12 +42,16 @@ public class ConfigSeguridad {
                 .cors(Customizer.withDefaults())
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/**").permitAll()
-                        .requestMatchers("/h2-console/**").permitAll()
-                        .requestMatchers("/swagger-ui/**","/v3/api-docs/**","/swagger-ui.html").permitAll()
-                        .anyRequest().authenticated()
-                )
+                .authorizeHttpRequests(auth -> {
+                    if (seguridadDesactivada) {
+                        auth.anyRequest().permitAll();
+                    } else {
+                        auth.requestMatchers("/api/auth/**").permitAll()
+                                .requestMatchers("/h2-console/**").permitAll()
+                                .requestMatchers("/swagger-ui/**","/v3/api-docs/**","/swagger-ui.html").permitAll()
+                                .anyRequest().authenticated();
+                    }
+                })
                 .headers(h -> h.frameOptions(f -> f.disable()))
                 .addFilterBefore(jwtFiltroAutenticacion, UsernamePasswordAuthenticationFilter.class);
         return http.build();

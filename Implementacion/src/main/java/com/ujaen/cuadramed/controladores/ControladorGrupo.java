@@ -58,7 +58,7 @@ public class ControladorGrupo {
         return ResponseEntity.ok(GrupoDTO.desde(servicioGrupo.buscarGrupo(id)));
     }
 
-    @PreAuthorize("hasRole('PLANIFICADOR')")
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR','PLANIFICADOR')")
     @PostMapping("/{id}/miembros/{idMedico}")
     public ResponseEntity<GrupoDTO> anadirMiembro(@PathVariable Long id, @PathVariable Long idMedico,
                                                   @AuthenticationPrincipal String email){
@@ -72,7 +72,7 @@ public class ControladorGrupo {
         return ResponseEntity.ok(GrupoDTO.desde(servicioGrupo.quitarMiembro(id, idMedico, email)));
     }
 
-    @PreAuthorize("hasRole('PLANIFICADOR')")
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR','PLANIFICADOR')")
     @GetMapping("/{idGrupo}/miembros")
     public ResponseEntity<List<UsuarioDTO>> listarUsuariosDeGrupo(@PathVariable Long idGrupo){
         List<UsuarioDTO> lista = new ArrayList<>();
