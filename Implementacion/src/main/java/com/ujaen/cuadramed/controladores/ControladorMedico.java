@@ -57,7 +57,7 @@ public class ControladorMedico {
     }
 
     @PreAuthorize("hasRole('PLANIFICADOR')")
-    @GetMapping("/{id}/consulta")
+    @GetMapping("/{id}")
     public ResponseEntity<UsuarioDTO> consultaMedico(@PathVariable Long id){
         Usuario user = servicioMedico.buscarMedico(id);
         UsuarioDTO dto = UsuarioDTO.desde(user);

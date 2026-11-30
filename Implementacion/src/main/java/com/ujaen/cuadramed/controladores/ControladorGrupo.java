@@ -53,7 +53,7 @@ public class ControladorGrupo {
     }
 
     @PreAuthorize("hasAnyRole('ADMINISTRADOR','PLANIFICADOR')")
-    @GetMapping("/{id}/consulta")
+    @GetMapping("/{id}")
     public ResponseEntity<GrupoDTO> consultaGrupo(@PathVariable Long id){
         return ResponseEntity.ok(GrupoDTO.desde(servicioGrupo.buscarGrupo(id)));
     }

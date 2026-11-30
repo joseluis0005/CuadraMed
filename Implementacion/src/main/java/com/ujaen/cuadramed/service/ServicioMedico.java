@@ -21,9 +21,9 @@ public class ServicioMedico {
 
     public Usuario buscarMedico(Long id) {
         Usuario u = repositorioUsuario.findById(id)
-                .orElseThrow(() -> new MedicoNoEncontradoExcep("id"));
+                .orElseThrow(() -> new MedicoNoEncontradoExcep("No se encontro el medico con id " + id));
         if (!u.tieneRol(Rol.MEDICO)) {
-            throw new MedicoNoEncontradoExcep("id");
+            throw new MedicoNoEncontradoExcep("No se encontro el medico con id " + id);
         }
         return u;
     }

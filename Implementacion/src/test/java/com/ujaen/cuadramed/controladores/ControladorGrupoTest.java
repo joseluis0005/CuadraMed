@@ -13,6 +13,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.Set;
 
@@ -113,11 +114,17 @@ public class ControladorGrupoTest {
                 .andExpect(status().isOk());
     }
 
+    // Los miembros no van dentro de GrupoDTO: se consultan con su propio endpoint
+    private ResultActions miembrosDe(Long idGrupo) throws Exception {
+        return mockMvc.perform(get("/api/grupo/{id}/miembros", idGrupo).header("Authorization", tokenAdmin))
+                .andExpect(status().isOk());
+    }
+
     // ==================== POST /api/grupo/alta ====================
 
     @Test
     void adminCreaGrupoYElResponsableQuedaComoMiembro() throws Exception {
-        mockMvc.perform(post("/api/grupo/alta")
+        String respuesta = mockMvc.perform(post("/api/grupo/alta")
                         .header("Authorization", tokenAdmin)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonAlta("Urgencias", "URGENCIAS", idAna)))
@@ -127,20 +134,26 @@ public class ControladorGrupoTest {
                 .andExpect(jsonPath("$.especialidad").value("URGENCIAS"))
                 .andExpect(jsonPath("$.responsable.id").value(idAna))
                 .andExpect(jsonPath("$.responsable.email").value("responsable@cuadramed.es"))
-                .andExpect(jsonPath("$.miembros", hasSize(1)))
-                .andExpect(jsonPath("$.miembros[0].id").value(idAna));
+                .andReturn().getResponse().getContentAsString();
+        Long idCreado = ((Number) JsonPath.read(respuesta, "$.id")).longValue();
+        miembrosDe(idCreado)
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].id").value(idAna));
     }
 
     @Test
     void laRespuestaDelGrupoNoExponeDatosSensiblesDelUsuario() throws Exception {
-        mockMvc.perform(post("/api/grupo/alta")
+        String respuesta = mockMvc.perform(post("/api/grupo/alta")
                         .header("Authorization", tokenAdmin)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonAlta("Urgencias", "URGENCIAS", idAna)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.responsable.contrasena").doesNotExist())
                 .andExpect(jsonPath("$.responsable.roles").doesNotExist())
-                .andExpect(jsonPath("$.miembros[0].contrasena").doesNotExist());
+                .andReturn().getResponse().getContentAsString();
+        Long idCreado = ((Number) JsonPath.read(respuesta, "$.id")).longValue();
+        miembrosDe(idCreado)
+                .andExpect(jsonPath("$[0].contrasena").doesNotExist());
     }
 
     @Test
@@ -305,24 +318,25 @@ public class ControladorGrupoTest {
                 .andExpect(status().isForbidden());
     }
 
-    // ==================== GET /api/grupo/{id}/consulta ====================
+    // ==================== GET /api/grupo/{id} ====================
 
     @Test
     void consultarGrupoDevuelveSusDatosYMiembros() throws Exception {
         Long id = crearGrupo("Urgencias", "URGENCIAS", idAna);
         anadirMiembro(id, idMarcos);
 
-        mockMvc.perform(get("/api/grupo/{id}/consulta", id).header("Authorization", tokenPlanificador))
+        mockMvc.perform(get("/api/grupo/{id}", id).header("Authorization", tokenPlanificador))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id))
                 .andExpect(jsonPath("$.nombre").value("Urgencias"))
-                .andExpect(jsonPath("$.responsable.id").value(idAna))
-                .andExpect(jsonPath("$.miembros[*].id", containsInAnyOrder(idAna.intValue(), idMarcos.intValue())));
+                .andExpect(jsonPath("$.responsable.id").value(idAna));
+        miembrosDe(id)
+                .andExpect(jsonPath("$[*].id", containsInAnyOrder(idAna.intValue(), idMarcos.intValue())));
     }
 
     @Test
     void consultarGrupoInexistenteDevuelve404() throws Exception {
-        mockMvc.perform(get("/api/grupo/{id}/consulta", ID_INEXISTENTE).header("Authorization", tokenAdmin))
+        mockMvc.perform(get("/api/grupo/{id}", ID_INEXISTENTE).header("Authorization", tokenAdmin))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error").exists());
     }
@@ -331,7 +345,7 @@ public class ControladorGrupoTest {
     void medicoNoPuedeConsultarUnGrupo() throws Exception {
         Long id = crearGrupo("Urgencias", "URGENCIAS", idAna);
 
-        mockMvc.perform(get("/api/grupo/{id}/consulta", id).header("Authorization", tokenMedico))
+        mockMvc.perform(get("/api/grupo/{id}", id).header("Authorization", tokenMedico))
                 .andExpect(status().isForbidden());
     }
 
@@ -344,7 +358,7 @@ public class ControladorGrupoTest {
         mockMvc.perform(delete("/api/grupo/{id}", id).header("Authorization", tokenAdmin))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(get("/api/grupo/{id}/consulta", id).header("Authorization", tokenAdmin))
+        mockMvc.perform(get("/api/grupo/{id}", id).header("Authorization", tokenAdmin))
                 .andExpect(status().isNotFound());
     }
 
@@ -373,6 +387,35 @@ public class ControladorGrupoTest {
                 .andExpect(status().isForbidden());
     }
 
+    // ==================== GET /api/grupo/{id}/miembros ====================
+
+    @Test
+    void listarMiembrosDevuelveLosMedicosDelGrupo() throws Exception {
+        Long id = crearGrupo("Urgencias", "URGENCIAS", idAna);
+        anadirMiembro(id, idMarcos);
+
+        mockMvc.perform(get("/api/grupo/{id}/miembros", id).header("Authorization", tokenPlanificador))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[*].id", containsInAnyOrder(idAna.intValue(), idMarcos.intValue())))
+                .andExpect(jsonPath("$[0].contrasena").doesNotExist());
+    }
+
+    @Test
+    void listarMiembrosDeGrupoInexistenteDevuelve404() throws Exception {
+        mockMvc.perform(get("/api/grupo/{id}/miembros", ID_INEXISTENTE).header("Authorization", tokenAdmin))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").exists());
+    }
+
+    @Test
+    void medicoNoPuedeListarLosMiembrosDeUnGrupo() throws Exception {
+        Long id = crearGrupo("Urgencias", "URGENCIAS", idAna);
+
+        mockMvc.perform(get("/api/grupo/{id}/miembros", id).header("Authorization", tokenMedico))
+                .andExpect(status().isForbidden());
+    }
+
     // ==================== POST /api/grupo/{id}/miembros/{idMedico} ====================
 
     @Test
@@ -381,14 +424,16 @@ public class ControladorGrupoTest {
 
         mockMvc.perform(post("/api/grupo/{id}/miembros/{idMedico}", id, idMarcos)
                         .header("Authorization", tokenPlanificador))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.miembros", hasSize(2)))
-                .andExpect(jsonPath("$.miembros[*].id", hasItem(idMarcos.intValue())));
+                .andExpect(status().isOk());
+        miembrosDe(id)
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[*].id", hasItem(idMarcos.intValue())));
 
         mockMvc.perform(post("/api/grupo/{id}/miembros/{idMedico}", id, idPedro)
                         .header("Authorization", tokenPlanificador))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.miembros", hasSize(3)));
+                .andExpect(status().isOk());
+        miembrosDe(id)
+                .andExpect(jsonPath("$", hasSize(3)));
     }
 
     @Test
@@ -479,9 +524,10 @@ public class ControladorGrupoTest {
 
         mockMvc.perform(delete("/api/grupo/{id}/miembros/{idMedico}", id, idMarcos)
                         .header("Authorization", tokenPlanificador))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.miembros", hasSize(1)))
-                .andExpect(jsonPath("$.miembros[*].id", not(hasItem(idMarcos.intValue()))));
+                .andExpect(status().isOk());
+        miembrosDe(id)
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[*].id", not(hasItem(idMarcos.intValue()))));
     }
 
     @Test
@@ -551,8 +597,9 @@ public class ControladorGrupoTest {
         mockMvc.perform(put("/api/grupo/{id}/responsable/{idUsuario}", id, idLaura)
                         .header("Authorization", tokenAdmin))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.responsable.id").value(idLaura))
-                .andExpect(jsonPath("$.miembros[*].id", containsInAnyOrder(idAna.intValue(), idLaura.intValue())));
+                .andExpect(jsonPath("$.responsable.id").value(idLaura));
+        miembrosDe(id)
+                .andExpect(jsonPath("$[*].id", containsInAnyOrder(idAna.intValue(), idLaura.intValue())));
     }
 
     @Test
@@ -564,8 +611,9 @@ public class ControladorGrupoTest {
 
         mockMvc.perform(delete("/api/grupo/{id}/miembros/{idMedico}", id, idAna)
                         .header("Authorization", tokenLaura))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.miembros[*].id", not(hasItem(idAna.intValue()))));
+                .andExpect(status().isOk());
+        miembrosDe(id)
+                .andExpect(jsonPath("$[*].id", not(hasItem(idAna.intValue()))));
     }
 
     @Test
@@ -575,8 +623,9 @@ public class ControladorGrupoTest {
         mockMvc.perform(put("/api/grupo/{id}/responsable/{idUsuario}", id, idAna)
                         .header("Authorization", tokenAdmin))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.responsable.id").value(idAna))
-                .andExpect(jsonPath("$.miembros", hasSize(1)));
+                .andExpect(jsonPath("$.responsable.id").value(idAna));
+        miembrosDe(id)
+                .andExpect(jsonPath("$", hasSize(1)));
     }
 
     @Test
@@ -587,8 +636,9 @@ public class ControladorGrupoTest {
         mockMvc.perform(put("/api/grupo/{id}/responsable/{idUsuario}", id, idLaura)
                         .header("Authorization", tokenAdmin))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.responsable.id").value(idLaura))
-                .andExpect(jsonPath("$.miembros", hasSize(2)));
+                .andExpect(jsonPath("$.responsable.id").value(idLaura));
+        miembrosDe(id)
+                .andExpect(jsonPath("$", hasSize(2)));
     }
 
     @Test
@@ -625,9 +675,10 @@ public class ControladorGrupoTest {
                 .andExpect(status().isBadRequest());
 
         // El grupo no ha cambiado
-        mockMvc.perform(get("/api/grupo/{id}/consulta", id).header("Authorization", tokenAdmin))
-                .andExpect(jsonPath("$.responsable.id").value(idAna))
-                .andExpect(jsonPath("$.miembros", hasSize(1)));
+        mockMvc.perform(get("/api/grupo/{id}", id).header("Authorization", tokenAdmin))
+                .andExpect(jsonPath("$.responsable.id").value(idAna));
+        miembrosDe(id)
+                .andExpect(jsonPath("$", hasSize(1)));
     }
 
     @Test
@@ -666,8 +717,8 @@ public class ControladorGrupoTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error").value("Solo el responsable del grupo puede gestionar sus miembros"));
 
-        mockMvc.perform(get("/api/grupo/{id}/consulta", id).header("Authorization", tokenAdmin))
-                .andExpect(jsonPath("$.miembros", hasSize(1)));
+        miembrosDe(id)
+                .andExpect(jsonPath("$", hasSize(1)));
     }
 
     @Test
@@ -680,8 +731,8 @@ public class ControladorGrupoTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error").exists());
 
-        mockMvc.perform(get("/api/grupo/{id}/consulta", id).header("Authorization", tokenAdmin))
-                .andExpect(jsonPath("$.miembros[*].id", hasItem(idMarcos.intValue())));
+        miembrosDe(id)
+                .andExpect(jsonPath("$[*].id", hasItem(idMarcos.intValue())));
     }
 
     @Test
@@ -704,10 +755,10 @@ public class ControladorGrupoTest {
         anadirMiembro(urgencias, idMarcos, tokenPlanificador);
         anadirMiembro(pediatria, idPedro, tokenLaura);
 
-        mockMvc.perform(get("/api/grupo/{id}/consulta", urgencias).header("Authorization", tokenAdmin))
-                .andExpect(jsonPath("$.miembros[*].id", containsInAnyOrder(idAna.intValue(), idMarcos.intValue())));
-        mockMvc.perform(get("/api/grupo/{id}/consulta", pediatria).header("Authorization", tokenAdmin))
-                .andExpect(jsonPath("$.miembros[*].id", containsInAnyOrder(idLaura.intValue(), idPedro.intValue())));
+        miembrosDe(urgencias)
+                .andExpect(jsonPath("$[*].id", containsInAnyOrder(idAna.intValue(), idMarcos.intValue())));
+        miembrosDe(pediatria)
+                .andExpect(jsonPath("$[*].id", containsInAnyOrder(idLaura.intValue(), idPedro.intValue())));
     }
 
     @Test
@@ -733,18 +784,18 @@ public class ControladorGrupoTest {
         anadirMiembro(id, idMarcos);
         anadirMiembro(id, idPedro);
 
-        mockMvc.perform(get("/api/grupo/{id}/consulta", id).header("Authorization", tokenPlanificador))
+        mockMvc.perform(get("/api/grupo/{id}", id).header("Authorization", tokenPlanificador))
                 .andExpect(jsonPath("$.nombre").value("Urgencias"))
-                .andExpect(jsonPath("$.responsable.id").value(idAna))
-                .andExpect(jsonPath("$.miembros[*].id",
-                        containsInAnyOrder(idAna.intValue(), idMarcos.intValue(), idPedro.intValue())));
+                .andExpect(jsonPath("$.responsable.id").value(idAna));
+        miembrosDe(id)
+                .andExpect(jsonPath("$[*].id", containsInAnyOrder(idAna.intValue(), idMarcos.intValue(), idPedro.intValue())));
 
         // Criterio 2: se pueden añadir y quitar médicos del grupo
         mockMvc.perform(delete("/api/grupo/{id}/miembros/{idMedico}", id, idPedro)
                         .header("Authorization", tokenPlanificador))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(get("/api/grupo/{id}/consulta", id).header("Authorization", tokenPlanificador))
-                .andExpect(jsonPath("$.miembros[*].id", containsInAnyOrder(idAna.intValue(), idMarcos.intValue())));
+        miembrosDe(id)
+                .andExpect(jsonPath("$[*].id", containsInAnyOrder(idAna.intValue(), idMarcos.intValue())));
     }
 }
