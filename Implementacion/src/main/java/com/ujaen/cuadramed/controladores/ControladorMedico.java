@@ -42,7 +42,15 @@ public class ControladorMedico {
     }
 
     @PreAuthorize("hasAnyRole('PLANIFICADOR','ADMINISTRADOR')")
-    @GetMapping("/activos")
+    @GetMapping("/planificadores")
+    public List<UsuarioDTO> listarMedicosPlanificadores() {
+        return servicioMedico.listarMedicosPlanificadores().stream()
+                .map(UsuarioDTO::desde)
+                .toList();
+    }
+
+    @PreAuthorize("hasAnyRole('PLANIFICADOR','ADMINISTRADOR')")
+    @GetMapping("/activo")
     public List<UsuarioDTO> listarMedicosActivos() {
         return servicioMedico.listarMedicosActivos().stream()
                 .map(UsuarioDTO::desde)
@@ -62,5 +70,17 @@ public class ControladorMedico {
         Usuario user = servicioMedico.buscarMedico(id);
         UsuarioDTO dto = UsuarioDTO.desde(user);
         return ResponseEntity.ok(dto);
+    }
+
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    @PutMapping("/gestionarPlanificador/{id}/{activar}")
+    public ResponseEntity<Void> asignarResponsable(@PathVariable Long id,@PathVariable boolean activar){
+        if(activar){
+            servicioMedico.asignarRolPlanificador(id);
+        }else{
+            servicioMedico.quitarRolPlanificador(id);
+        }
+
+        return ResponseEntity.noContent().build();
     }
 }

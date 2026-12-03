@@ -1,6 +1,7 @@
 package com.ujaen.cuadramed.service;
 
 import com.ujaen.cuadramed.excepciones.EmailYaRegistradoExcep;
+import com.ujaen.cuadramed.excepciones.MedicoNoActivoExcep;
 import com.ujaen.cuadramed.excepciones.MedicoNoEncontradoExcep;
 import com.ujaen.cuadramed.model.Rol;
 import com.ujaen.cuadramed.model.Usuario;
@@ -10,7 +11,6 @@ import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -38,8 +38,34 @@ public class ServicioMedico {
         return repositorioUsuario.findByRolesContaining((Rol.MEDICO));
     }
 
+    public List<Usuario> listarMedicosPlanificadores(){
+        return repositorioUsuario.findByRolesContaining(Rol.PLANIFICADOR).stream()
+                .filter(u -> u.tieneRol(Rol.MEDICO) && u.isActivo())
+                .toList();
+    }
+
     public List<Usuario> listarMedicosActivos(){
-        return new ArrayList<>(repositorioUsuario.findByActivoTrue());
+        return repositorioUsuario.findByActivoTrue().stream()
+                .filter(u -> u.tieneRol(Rol.MEDICO))
+                .toList();
+    }
+
+    public Usuario asignarRolPlanificador(Long id) {
+        Usuario medico = buscarMedico(id);
+        if (!medico.isActivo()) {
+            throw new MedicoNoActivoExcep("El medico con id " + id + " no esta activo");
+        }
+        medico.getRoles().add(Rol.PLANIFICADOR);
+        return medico;
+    }
+
+    public Usuario quitarRolPlanificador(Long id) {
+        Usuario medico = buscarMedico(id);
+        if (!medico.isActivo()) {
+            throw new MedicoNoActivoExcep("El medico con id " + id + " no esta activo");
+        }
+        medico.getRoles().remove(Rol.PLANIFICADOR);
+        return medico;
     }
 
     public Usuario actualizar(Long id, Usuario datos) {

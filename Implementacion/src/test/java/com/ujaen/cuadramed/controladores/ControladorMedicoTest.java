@@ -1,6 +1,7 @@
 package com.ujaen.cuadramed.controladores;
 
 import com.jayway.jsonpath.JsonPath;
+import com.ujaen.cuadramed.repository.UsuarioRepository;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,6 +13,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
@@ -26,6 +28,13 @@ public class ControladorMedicoTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private UsuarioRepository usuarioRepository;
+
+    private Long idDe(String email) {
+        return usuarioRepository.findByEmail(email).orElseThrow().getId();
+    }
 
     private String tokenDe(String email, String password) throws Exception {
         String body = """
@@ -44,6 +53,57 @@ public class ControladorMedicoTest {
 
     private String tokenMedico() throws Exception {
         return "Bearer " + tokenDe("medico@cuadramed.es", "medico123");
+    }
+
+    private String tokenAdmin() throws Exception {
+        return "Bearer " + tokenDe("admin@cuadramed.es", "admin123");
+    }
+
+    @Test
+    void listarMedicosActivosNoIncluyeUsuariosSinRolMedico() throws Exception {
+        mockMvc.perform(get("/api/medico/activo")
+                        .header("Authorization", tokenAdmin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].email", hasItem("medico@cuadramed.es")))
+                .andExpect(jsonPath("$[*].email", not(hasItem("admin@cuadramed.es"))));
+    }
+
+    @Test
+    void adminAsignaPlanificadorYElMedicoRecibeElRolAlIniciarSesion() throws Exception {
+        mockMvc.perform(put("/api/medico/{id}/planificador", idDe("medico2@cuadramed.es"))
+                        .header("Authorization", tokenAdmin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("medico2@cuadramed.es"));
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            { "email": "medico2@cuadramed.es", "password": "medico123" }
+                            """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rol", hasItem("PLANIFICADOR")))
+                .andExpect(jsonPath("$.rol", hasItem("MEDICO")));
+    }
+
+    @Test
+    void asignarPlanificadorAUsuarioQueNoEsMedicoDebeDevolver404() throws Exception {
+        mockMvc.perform(put("/api/medico/{id}/planificador", idDe("admin@cuadramed.es"))
+                        .header("Authorization", tokenAdmin()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void asignarPlanificadorAMedicoInexistenteDebeDevolver404() throws Exception {
+        mockMvc.perform(put("/api/medico/999/planificador")
+                        .header("Authorization", tokenAdmin()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void planificadorNoPuedeAsignarPlanificadores() throws Exception {
+        mockMvc.perform(put("/api/medico/{id}/planificador", idDe("medico2@cuadramed.es"))
+                        .header("Authorization", tokenPlanificador()))
+                .andExpect(status().isForbidden());
     }
 
     @Test

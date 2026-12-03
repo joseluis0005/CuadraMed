@@ -1,6 +1,7 @@
 package com.ujaen.cuadramed.servicio;
 
 import com.ujaen.cuadramed.excepciones.EmailYaRegistradoExcep;
+import com.ujaen.cuadramed.excepciones.MedicoNoActivoExcep;
 import com.ujaen.cuadramed.excepciones.MedicoNoEncontradoExcep;
 import com.ujaen.cuadramed.model.Rol;
 import com.ujaen.cuadramed.model.Usuario;
@@ -94,5 +95,41 @@ class ServicioMedicoTest {
         when(repositorioUsuario.findById(2L)).thenReturn(Optional.of(usuarioAdmin));
 
         assertThrows(MedicoNoEncontradoExcep.class, () -> servicioMedico.darDeBaja(2L));
+    }
+
+    @Test
+    void listarMedicosActivosDebeExcluirUsuariosSinRolMedico() {
+        Usuario usuarioAdmin = new Usuario("Admin", "600000000", "admin@cuadramed.es", "pass", new HashSet<>(Arrays.asList(Rol.ADMINISTRADOR)));
+        when(repositorioUsuario.findByActivoTrue()).thenReturn(List.of(medicoPrueba, usuarioAdmin));
+
+        List<Usuario> activos = servicioMedico.listarMedicosActivos();
+
+        assertEquals(List.of(medicoPrueba), activos);
+    }
+
+    @Test
+    void asignarRolPlanificadorAnadeElRolSinQuitarElDeMedico() {
+        when(repositorioUsuario.findById(1L)).thenReturn(Optional.of(medicoPrueba));
+
+        Usuario resultado = servicioMedico.asignarRolPlanificador(1L);
+
+        assertTrue(resultado.tieneRol(Rol.PLANIFICADOR));
+        assertTrue(resultado.tieneRol(Rol.MEDICO));
+    }
+
+    @Test
+    void asignarRolPlanificadorAMedicoInactivoDebeLanzarExcepcion() {
+        medicoPrueba.setActivo(false);
+        when(repositorioUsuario.findById(1L)).thenReturn(Optional.of(medicoPrueba));
+
+        assertThrows(MedicoNoActivoExcep.class, () -> servicioMedico.asignarRolPlanificador(1L));
+        assertFalse(medicoPrueba.tieneRol(Rol.PLANIFICADOR));
+    }
+
+    @Test
+    void asignarRolPlanificadorAMedicoInexistenteDebeLanzarExcepcion() {
+        when(repositorioUsuario.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(MedicoNoEncontradoExcep.class, () -> servicioMedico.asignarRolPlanificador(99L));
     }
 }
