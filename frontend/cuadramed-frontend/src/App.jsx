@@ -1,13 +1,16 @@
 import { useState } from 'react'
 import axios from 'axios'
 import LoginForm from './components/LoginForm'
-import UserPanel from './components/UserPanel'
 import './App.css'
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom'
 import RutaProtegida from './components/RutaProtegida'
-import PaginaGrupo from "./pages/PaginaGrupos.jsx";
-import PaginaDetalleGrupo from "./pages/PaginaDetalleGrupo.jsx";
-import PaginaPerfil from "./pages/PaginaPerfil.jsx";
+import Layout from './components/Layout'
+import PaginaGrupos from './pages/PaginaGrupos.jsx'
+import PaginaDetalleGrupo from './pages/PaginaDetalleGrupo.jsx'
+import PaginaPerfil from './pages/PaginaPerfil.jsx'
+import PaginaAsignarPlanificadores from './pages/PaginaAsignarPlanificadores.jsx'
+import UserPanel from './components/UserPanel'
+import { ROLES, rutaInicio } from './auth/roles'
 
 function sesionDesdeToken() {
     const token = localStorage.getItem('token')
@@ -25,87 +28,89 @@ function sesionDesdeToken() {
 }
 
 function App() {
-  const [email, setEmail] = useState('admin@cuadramed.es')
-  const [password, setPassword] = useState('admin123')
-  const [usuario, setUsuario] = useState(sesionDesdeToken)
-  const [error, setError] = useState('')
-  const navigate = useNavigate()
+    const [email, setEmail] = useState('admin@cuadramed.es')
+    const [password, setPassword] = useState('admin123')
+    const [usuario, setUsuario] = useState(sesionDesdeToken)
+    const [error, setError] = useState('')
+    const navigate = useNavigate()
 
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-    setError('')
+    const handleSubmit = async (e) => {
+        e.preventDefault()
+        setError('')
 
-    try {
-      const respuesta = await axios.post('http://localhost:8080/api/auth/login', {
-        email: email,
-        password: password
-      })
+        try {
+            const respuesta = await axios.post('http://localhost:8080/api/auth/login', {
+                email: email,
+                password: password
+            })
 
-      setUsuario(respuesta.data)
-      localStorage.setItem('token', respuesta.data.token)
+            setUsuario(respuesta.data)
+            localStorage.setItem('token', respuesta.data.token)
 
-      navigate('/panel')
-    } catch (err) {
-      if (err.response && err.response.status === 401) {
-        setError('El usuario o la contraseña no son válidos')
-      } else {
-        setError('Error al conectar con el servidor Spring Boot')
-      }
+
+            navigate(rutaInicio(respuesta.data))
+        } catch (err) {
+            if (err.response && err.response.status === 401) {
+                setError('El usuario o la contraseña no son válidos')
+            } else {
+                setError('Error al conectar con el servidor Spring Boot')
+            }
+        }
     }
 
-  }
+    const handleLogout = () => {
+        setUsuario(null)
+        localStorage.removeItem('token')
+        navigate('/login')
+    }
 
-  const handleLogout = () => {
-    setUsuario(null)
-    localStorage.removeItem('token')
-
-    navigate('/login')
-  }
-
-  return (
-    <div style={{ maxWidth: '400px', margin: '50px auto', fontFamily: 'sans-serif' }}>
-      <h2>CuadraMed - HU-01 Login</h2>
+    return (
         <Routes>
+
             <Route path="/login" element={
-             <LoginForm
-                email={email}
-                setEmail={setEmail}
-                password={password}
-                setPassword={setPassword}
-                handleSubmit={handleSubmit}
-                error={error}
-            />
-                                 } />
+                usuario
+                    ? <Navigate to={rutaInicio(usuario)} replace />
+                    : <LoginForm
+                        email={email}
+                        setEmail={setEmail}
+                        password={password}
+                        setPassword={setPassword}
+                        handleSubmit={handleSubmit}
+                        error={error}
+                    />
+            } />
 
-            <Route path="/panel" element={
-                                      <RutaProtegida usuario={usuario}>
-                                         <UserPanel usuario={usuario} handleLogout={handleLogout} />
-                                     </RutaProtegida>
-                                 } />
 
-            <Route path="*" element={<Navigate to="/panel" />} />
+            <Route element={<RutaProtegida usuario={usuario} />}>
+                <Route element={<Layout usuario={usuario} handleLogout={handleLogout} />}>
 
-            <Route path='/grupo' element={
-                                       <RutaProtegida usuario={usuario}>
-                                          <PaginaGrupo/>
-                                       </RutaProtegida>
-                                  }/>
+                    <Route index element={<Navigate to={rutaInicio(usuario)} replace />} />
 
-            <Route path="/grupo/:id" element={
-                                           <RutaProtegida usuario={usuario}>
-                                              <PaginaDetalleGrupo />
-                                          </RutaProtegida>
-                                      } />
 
-            <Route path="/medico/:id" element={
-                                           <RutaProtegida usuario={usuario}>
-                                              <PaginaPerfil />
-                                          </RutaProtegida>
-                                      } />
+                    <Route path="admin" element={<RutaProtegida usuario={usuario} roles={[ROLES.ADMIN]} />}>
+                        <Route path="grupos" element={<PaginaGrupos puedeCrear />} />
+                        <Route path="grupos/:id" element={<PaginaDetalleGrupo />} />
+                        <Route path="asignacion" element={<PaginaAsignarPlanificadores />} />
+                    </Route>
 
+
+                    <Route path="planificacion" element={<RutaProtegida usuario={usuario} roles={[ROLES.PLANIFICADOR]} />}>
+                        <Route path="grupos" element={<PaginaGrupos />} />
+                        <Route path="grupos/:id" element={<PaginaDetalleGrupo enlazarPerfil />} />
+                        <Route path="medicos/:id" element={<PaginaPerfil />} />
+                    </Route>
+
+
+                    <Route path="medico" element={<RutaProtegida usuario={usuario} roles={[ROLES.MEDICO]} />}>
+                        <Route index element={<UserPanel usuario={usuario} />} />
+                    </Route>
+                </Route>
+            </Route>
+
+
+            <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-    </div>
-  )
+    )
 }
 
 export default App

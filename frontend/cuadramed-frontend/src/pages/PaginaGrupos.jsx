@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import cliente from '../api/cliente'
 import {Link} from "react-router-dom";
 
-export default function PaginaGrupos() {
+export default function PaginaGrupos({ puedeCrear = false }) {
     const [grupos, setGrupos] = useState([])
     const [error, setError] = useState('')
     const [especialidad, setEspecialidad] = useState('')
@@ -20,7 +20,7 @@ export default function PaginaGrupos() {
                 const respuestaEspecialidades = await cliente.get('/especialidad')
                 setEspecialidades(respuestaEspecialidades.data)
 
-                const respuestaMedicos = await cliente.get('/medico')
+                const respuestaMedicos = await cliente.get('/medico/planificadores')
                 setMedicos(respuestaMedicos.data)
             } catch (err) {
                 setError(err.response?.data?.error ?? 'No se pudieron cargar los datos')
@@ -53,6 +53,7 @@ export default function PaginaGrupos() {
         <div>
             <h3>Grupos</h3>
 
+            {puedeCrear && (
             <form onSubmit={crearGrupo} style={{ marginBottom: '20px' }}>
                 <input
                     value={nombre}
@@ -73,6 +74,7 @@ export default function PaginaGrupos() {
 
                 <button type="submit">Crear grupo</button>
             </form>
+            )}
 
             {error && <p style={{ color: 'red' }}>{error}</p>}
 
@@ -90,7 +92,7 @@ export default function PaginaGrupos() {
                     <tbody>
                     {grupos.map(g => (
                         <tr key={g.id}>
-                            <td><Link to={`/grupo/${g.id}`}>{g.nombre}</Link></td>
+                            <td><Link to={`${g.id}`}>{g.nombre}</Link></td>
                             <td>{g.especialidad}</td>
                             <td>{g.responsable?.nombre}</td>
                         </tr>

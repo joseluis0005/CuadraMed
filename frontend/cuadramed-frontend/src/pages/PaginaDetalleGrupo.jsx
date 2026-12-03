@@ -2,7 +2,7 @@ import { useParams, Link } from 'react-router-dom'
 import {useEffect, useState} from "react";
 import cliente from "../api/cliente.js";
 
-export default function PaginaDetalleGrupo() {
+export default function PaginaDetalleGrupo({ enlazarPerfil = false }) {
     const { id } = useParams()
 
     const [miembros, setMiembros] = useState([])
@@ -40,14 +40,14 @@ export default function PaginaDetalleGrupo() {
                 {miembros.map(u => (
                     <tr key={u.id}>
                         <td>{u.id}</td>
-                        <td><Link to={`/medico/${u.id}`}>{u.nombre}</Link></td>
+                        <td>{enlazarPerfil ? <Link to={`/planificacion/medicos/${u.id}`}>{u.nombre}</Link> : u.nombre}</td>
                         <td>{u.email}</td>
                         <td>{u.telefono}</td>
                     </tr>
                 ))}
                 </tbody>
             </table>
-            <Link to="/grupo">Volver</Link>
+            <Link to=".." relative="path">Volver</Link>
         </div>
     )
 }
