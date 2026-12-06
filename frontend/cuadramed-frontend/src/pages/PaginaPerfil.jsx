@@ -1,11 +1,12 @@
 import cliente from '../api/cliente'
 import {useEffect, useState} from "react";
-import {useParams, Link} from "react-router-dom";
+import {useParams, useNavigate} from "react-router-dom";
 
 export default function PaginaPerfil() {
     const [medico, setMedico] = useState(null)
     const [error, setError] = useState('')
     const { id } = useParams()
+    const navigate = useNavigate()
 
     useEffect(() => {
         async function cargar() {
@@ -50,7 +51,8 @@ export default function PaginaPerfil() {
                 </table>
             )}
 
-            <Link to="/panel">Volver</Link>
+            {/* Vuelve a la página desde la que se abrió el perfil (un grupo o el listado de médicos) */}
+            <button onClick={() => navigate(-1)}>Volver</button>
         </div>
     )
 }

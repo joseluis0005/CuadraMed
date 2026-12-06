@@ -101,7 +101,7 @@ function App() {
 
                     <Route path="planificacion" element={<RutaProtegida usuario={usuario} roles={[ROLES.PLANIFICADOR]} />}>
                         <Route path="grupos" element={<PaginaGrupos />} />
-                        <Route path="grupos/:id" element={<PaginaDetalleGrupo enlazarPerfil />} />
+                        <Route path="grupos/:id" element={<PaginaDetalleGrupo enlazarPerfil usuario={usuario} />} />
                         <Route path="medicos" element={<PaginaMedicos />} />
                         <Route path="medicos/:id" element={<PaginaPerfil />} />
                         <Route path="medicos/:id/editar" element={<PaginaEditarMedico />} />
