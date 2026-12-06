@@ -190,6 +190,30 @@ public class ControladorMedicoTest {
     }
 
     @Test
+    void adminDaDeBajaUnMedicoYDejaDeAparecerEntreLosActivos() throws Exception {
+        mockMvc.perform(put("/api/medico/{id}/baja", idDe("medico2@cuadramed.es"))
+                        .header("Authorization", tokenAdmin()))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/medico/activo")
+                        .header("Authorization", tokenAdmin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].email", not(hasItem("medico2@cuadramed.es"))));
+    }
+
+    @Test
+    void altaMedicoConEmailYaRegistradoDevuelve409ConMensaje() throws Exception {
+        mockMvc.perform(post("/api/medico/alta")
+                        .header("Authorization", tokenPlanificador())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            { "nombre": "Otro", "email": "medico@cuadramed.es", "contrasena": "x123", "telefono": "600000000" }
+                            """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("Ya existe un usuario con el email medico@cuadramed.es"));
+    }
+
+    @Test
     void medicoSinRolPlanificadorNoPuedeDarDeBaja() throws Exception {
         mockMvc.perform(put("/api/medico/3/baja")
                         .header("Authorization", tokenMedico()))

@@ -29,7 +29,7 @@ public class ServicioMedico {
     }
     public void anadirMedico(@Valid Usuario medico){
         if(repositorioUsuario.existsByEmail(medico.getEmail())){
-            throw new EmailYaRegistradoExcep(medico.getEmail());
+            throw new EmailYaRegistradoExcep("Ya existe un usuario con el email " + medico.getEmail());
         }
         repositorioUsuario.save(medico);
     }

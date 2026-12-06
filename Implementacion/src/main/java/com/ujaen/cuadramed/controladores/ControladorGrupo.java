@@ -58,7 +58,7 @@ public class ControladorGrupo {
         return ResponseEntity.ok(GrupoDTO.desde(servicioGrupo.buscarGrupo(id)));
     }
 
-    @PreAuthorize("hasAnyRole('ADMINISTRADOR','PLANIFICADOR')")
+    @PreAuthorize("hasRole('PLANIFICADOR')")
     @PostMapping("/{id}/miembros/{idMedico}")
     public ResponseEntity<GrupoDTO> anadirMiembro(@PathVariable Long id, @PathVariable Long idMedico,
                                                   @AuthenticationPrincipal String email){

@@ -66,7 +66,7 @@ public class ControladorMedico {
                 .toList();
     }
 
-    @PreAuthorize("hasRole('PLANIFICADOR')")
+    @PreAuthorize("hasAnyRole('PLANIFICADOR','ADMINISTRADOR')")
     @PutMapping("/{id}/baja")
     public ResponseEntity<Void> bajaMedico(@PathVariable Long id){
         servicioMedico.darDeBaja(id);
