@@ -70,10 +70,9 @@ public class ControladorMedicoTest {
 
     @Test
     void adminAsignaPlanificadorYElMedicoRecibeElRolAlIniciarSesion() throws Exception {
-        mockMvc.perform(put("/api/medico/{id}/planificador", idDe("medico2@cuadramed.es"))
+        mockMvc.perform(put("/api/medico/gestionarPlanificador/{id}/true", idDe("medico2@cuadramed.es"))
                         .header("Authorization", tokenAdmin()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.email").value("medico2@cuadramed.es"));
+                .andExpect(status().isNoContent());
 
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -87,23 +86,45 @@ public class ControladorMedicoTest {
 
     @Test
     void asignarPlanificadorAUsuarioQueNoEsMedicoDebeDevolver404() throws Exception {
-        mockMvc.perform(put("/api/medico/{id}/planificador", idDe("admin@cuadramed.es"))
+        mockMvc.perform(put("/api/medico/gestionarPlanificador/{id}/true", idDe("admin@cuadramed.es"))
                         .header("Authorization", tokenAdmin()))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void asignarPlanificadorAMedicoInexistenteDebeDevolver404() throws Exception {
-        mockMvc.perform(put("/api/medico/999/planificador")
+        mockMvc.perform(put("/api/medico/gestionarPlanificador/999/true")
                         .header("Authorization", tokenAdmin()))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void planificadorNoPuedeAsignarPlanificadores() throws Exception {
-        mockMvc.perform(put("/api/medico/{id}/planificador", idDe("medico2@cuadramed.es"))
+        mockMvc.perform(put("/api/medico/gestionarPlanificador/{id}/true", idDe("medico2@cuadramed.es"))
                         .header("Authorization", tokenPlanificador()))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void adminQuitaPlanificadorYElMedicoConservaSoloElRolMedico() throws Exception {
+        Long id = idDe("medico2@cuadramed.es");
+
+        mockMvc.perform(put("/api/medico/gestionarPlanificador/{id}/true", id)
+                        .header("Authorization", tokenAdmin()))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(put("/api/medico/gestionarPlanificador/{id}/false", id)
+                        .header("Authorization", tokenAdmin()))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            { "email": "medico2@cuadramed.es", "password": "medico123" }
+                            """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rol", hasItem("MEDICO")))
+                .andExpect(jsonPath("$.rol", not(hasItem("PLANIFICADOR"))));
     }
 
     @Test
