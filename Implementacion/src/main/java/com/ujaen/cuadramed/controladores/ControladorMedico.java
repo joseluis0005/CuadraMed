@@ -1,5 +1,6 @@
 package com.ujaen.cuadramed.controladores;
 
+import com.ujaen.cuadramed.dto.EdicionMedicoDTO;
 import com.ujaen.cuadramed.dto.LoginDTO;
 import com.ujaen.cuadramed.dto.RegistroDTO;
 import com.ujaen.cuadramed.dto.RespuestaAutenticacionDTO;
@@ -34,6 +35,14 @@ public class ControladorMedico {
     }
 
     @PreAuthorize("hasAnyRole('PLANIFICADOR','ADMINISTRADOR')")
+    @PutMapping("/{id}")
+    public ResponseEntity<UsuarioDTO> editaMedico(@PathVariable Long id, @Valid @RequestBody EdicionMedicoDTO peticion){
+        Usuario datos = new Usuario(id, peticion.nombre(), peticion.telefono(), peticion.email());
+        Usuario medicoEditado = servicioMedico.editarMedico(datos);
+        return ResponseEntity.ok(UsuarioDTO.desde(medicoEditado));
+    }
+
+    @PreAuthorize("hasAnyRole('PLANIFICADOR','ADMINISTRADOR')")
     @GetMapping
     public List<UsuarioDTO> listarMedicos() {
         return servicioMedico.listarMedicos().stream()
@@ -64,7 +73,7 @@ public class ControladorMedico {
         return ResponseEntity.noContent().build();
     }
 
-    @PreAuthorize("hasRole('PLANIFICADOR')")
+    @PreAuthorize("hasAnyRole('PLANIFICADOR','ADMINISTRADOR')")
     @GetMapping("/{id}")
     public ResponseEntity<UsuarioDTO> consultaMedico(@PathVariable Long id){
         Usuario user = servicioMedico.buscarMedico(id);

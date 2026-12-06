@@ -52,12 +52,12 @@ class ServicioMedicoTest {
     }
 
     @Test
-    void actualizarMedicoExitosamente() {
-        Usuario datosModificados = new Usuario("Dr. García Modificado", "699999999", "garcia.nuevo@cuadramed.es", "encodedPass", new HashSet<>(Arrays.asList(Rol.MEDICO)));
+    void editarMedicoExitosamente() {
+        Usuario datosModificados = new Usuario(1L, "Dr. García Modificado", "699999999", "garcia.nuevo@cuadramed.es");
         when(repositorioUsuario.findById(1L)).thenReturn(Optional.of(medicoPrueba));
-        when(repositorioUsuario.existsByEmailAndId("garcia.nuevo@cuadramed.es", 1L)).thenReturn(false);
+        when(repositorioUsuario.existsByEmailAndIdNot("garcia.nuevo@cuadramed.es", 1L)).thenReturn(false);
 
-        Usuario actualizado = servicioMedico.actualizar(1L, datosModificados);
+        Usuario actualizado = servicioMedico.editarMedico(datosModificados);
 
         assertEquals("Dr. García Modificado", actualizado.getNombre());
         assertEquals("garcia.nuevo@cuadramed.es", actualizado.getEmail());
@@ -65,12 +65,12 @@ class ServicioMedicoTest {
     }
 
     @Test
-    void actualizarMedicoConEmailDuplicadoDebeLanzarExcepcion() {
-        Usuario datosModificados = new Usuario("Dr. García", "611223344", "existe@cuadramed.es", "encodedPass", new HashSet<>(Arrays.asList(Rol.MEDICO)));
+    void editarMedicoConEmailDuplicadoDebeLanzarExcepcion() {
+        Usuario datosModificados = new Usuario(1L, "Dr. García", "611223344", "existe@cuadramed.es");
         when(repositorioUsuario.findById(1L)).thenReturn(Optional.of(medicoPrueba));
-        when(repositorioUsuario.existsByEmailAndId("existe@cuadramed.es", 1L)).thenReturn(true);
+        when(repositorioUsuario.existsByEmailAndIdNot("existe@cuadramed.es", 1L)).thenReturn(true);
 
-        assertThrows(EmailYaRegistradoExcep.class, () -> servicioMedico.actualizar(1L, datosModificados));
+        assertThrows(EmailYaRegistradoExcep.class, () -> servicioMedico.editarMedico(datosModificados));
     }
 
     @Test

@@ -59,7 +59,8 @@ class UsuarioRepositoryTest {
     void debeVerificarSiExisteEmailEnOtroId() {
         Usuario usuario1 = usuarioRepository.save(new Usuario("User 1", "600111222", "u1@cuadramed.es", "pass", new HashSet<>(Arrays.asList(Rol.MEDICO))));
 
-        assertTrue(usuarioRepository.existsByEmailAndId("u1@cuadramed.es", usuario1.getId()));
-        assertFalse(usuarioRepository.existsByEmailAndId("u1@cuadramed.es", 999L));
+        // Su propio email no cuenta como repetido; para cualquier otro id sí
+        assertFalse(usuarioRepository.existsByEmailAndIdNot("u1@cuadramed.es", usuario1.getId()));
+        assertTrue(usuarioRepository.existsByEmailAndIdNot("u1@cuadramed.es", 999L));
     }
 }

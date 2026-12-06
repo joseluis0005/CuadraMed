@@ -54,5 +54,14 @@ public class Usuario {
         this.activo = true;
     }
 
+    // Datos editables de un médico que ya existe. No se guarda tal cual:
+    // el servicio copia estos campos al médico que está en la base de datos.
+    public Usuario(Long id, String nombre, String telefono, String email) {
+        this.id = id;
+        this.nombre = nombre;
+        this.telefono = telefono;
+        this.email = email;
+    }
+
     public boolean tieneRol(Rol rol) { return roles.contains(rol); }
 }

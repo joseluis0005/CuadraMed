@@ -68,11 +68,15 @@ public class ServicioMedico {
         return medico;
     }
 
-    public Usuario actualizar(Long id, Usuario datos) {
-        Usuario medico = buscarMedico(id);
+    public void darDeBaja(Long id) {
+        buscarMedico(id).setActivo(false);
+    }
 
-        if (repositorioUsuario.existsByEmailAndId(datos.getEmail(), id)) {
-            throw new EmailYaRegistradoExcep(datos.getEmail());
+    public Usuario editarMedico(Usuario datos) {
+        Usuario medico = buscarMedico(datos.getId());
+
+        if (repositorioUsuario.existsByEmailAndIdNot(datos.getEmail(), datos.getId())) {
+            throw new EmailYaRegistradoExcep("Ya existe otro usuario con el email " + datos.getEmail());
         }
 
         medico.setNombre(datos.getNombre());
@@ -80,9 +84,5 @@ public class ServicioMedico {
         medico.setTelefono(datos.getTelefono());
 
         return medico;
-    }
-
-    public void darDeBaja(Long id) {
-        buscarMedico(id).setActivo(false);
     }
 }

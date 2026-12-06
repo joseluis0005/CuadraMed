@@ -180,4 +180,47 @@ public class ControladorMedicoTest {
         mockMvc.perform(get("/api/medico"))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void adminConsultaLosDatosDeUnMedico() throws Exception {
+        mockMvc.perform(get("/api/medico/{id}", idDe("medico2@cuadramed.es"))
+                        .header("Authorization", tokenAdmin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("medico2@cuadramed.es"));
+    }
+
+    @Test
+    void planificadorEditaLosDatosDeUnMedico() throws Exception {
+        mockMvc.perform(put("/api/medico/{id}", idDe("medico2@cuadramed.es"))
+                        .header("Authorization", tokenPlanificador())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            { "nombre": "Pedro Cambiado", "email": "medico2@cuadramed.es", "telefono": "600000000" }
+                            """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nombre").value("Pedro Cambiado"))
+                .andExpect(jsonPath("$.telefono").value("600000000"));
+    }
+
+    @Test
+    void editarMedicoConEmailDeOtroUsuarioDevuelve409() throws Exception {
+        mockMvc.perform(put("/api/medico/{id}", idDe("medico2@cuadramed.es"))
+                        .header("Authorization", tokenPlanificador())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            { "nombre": "Pedro Médico", "email": "medico@cuadramed.es", "telefono": "677889900" }
+                            """))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void unMedicoNoPuedeEditarMedicos() throws Exception {
+        mockMvc.perform(put("/api/medico/{id}", idDe("medico2@cuadramed.es"))
+                        .header("Authorization", tokenMedico())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            { "nombre": "X", "email": "medico2@cuadramed.es", "telefono": "600000000" }
+                            """))
+                .andExpect(status().isForbidden());
+    }
 }
