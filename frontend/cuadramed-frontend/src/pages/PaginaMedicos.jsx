@@ -5,18 +5,12 @@ import cliente from '../api/cliente'
 export default function PaginaMedicos() {
     const [medicos, setMedicos] = useState([])
     const [error, setError] = useState('')
-
-    // Empieza con el mensaje que deja PaginaEditarMedico al volver aquí
     const location = useLocation()
     const [mensaje, setMensaje] = useState(location.state?.mensaje ?? '')
-
-    // Formulario de alta
     const [nombre, setNombre] = useState('')
     const [email, setEmail] = useState('')
     const [contrasena, setContrasena] = useState('')
     const [telefono, setTelefono] = useState('')
-
-    // Médico cuya baja se está confirmando (null si ninguno)
     const [idBaja, setIdBaja] = useState(null)
 
     useEffect(() => {

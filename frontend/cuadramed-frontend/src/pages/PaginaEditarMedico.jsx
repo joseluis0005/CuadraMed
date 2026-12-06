@@ -12,7 +12,6 @@ export default function PaginaEditarMedico() {
     const [cargado, setCargado] = useState(false)
     const [error, setError] = useState('')
 
-    // Rellena el formulario con los datos actuales del médico
     useEffect(() => {
         async function cargar() {
             try {
@@ -34,7 +33,6 @@ export default function PaginaEditarMedico() {
 
         try {
             const respuesta = await cliente.put(`/medico/${id}`, { nombre, email, telefono })
-            // Vuelve al listado del que se vino (/admin/medicos o /planificacion/medicos)
             navigate('../..', {
                 relative: 'path',
                 state: { mensaje: `Se han guardado los datos de ${respuesta.data.nombre}` }

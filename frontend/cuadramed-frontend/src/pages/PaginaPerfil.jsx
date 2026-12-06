@@ -51,7 +51,6 @@ export default function PaginaPerfil() {
                 </table>
             )}
 
-            {/* Vuelve a la página desde la que se abrió el perfil (un grupo o el listado de médicos) */}
             <button onClick={() => navigate(-1)}>Volver</button>
         </div>
     )
