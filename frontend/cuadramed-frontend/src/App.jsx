@@ -9,6 +9,8 @@ import PaginaGrupos from './pages/PaginaGrupos.jsx'
 import PaginaDetalleGrupo from './pages/PaginaDetalleGrupo.jsx'
 import PaginaPerfil from './pages/PaginaPerfil.jsx'
 import PaginaAsignarPlanificadores from './pages/PaginaAsignarPlanificadores.jsx'
+import PaginaMedicos from './pages/PaginaMedicos.jsx'
+import PaginaEditarMedico from './pages/PaginaEditarMedico.jsx'
 import UserPanel from './components/UserPanel'
 import { ROLES, rutaInicio } from './auth/roles'
 
@@ -91,13 +93,18 @@ function App() {
                         <Route path="grupos" element={<PaginaGrupos puedeCrear />} />
                         <Route path="grupos/:id" element={<PaginaDetalleGrupo />} />
                         <Route path="asignacion" element={<PaginaAsignarPlanificadores />} />
+                        <Route path="medicos" element={<PaginaMedicos />} />
+                        <Route path="medicos/:id" element={<PaginaPerfil />} />
+                        <Route path="medicos/:id/editar" element={<PaginaEditarMedico />} />
                     </Route>
 
 
                     <Route path="planificacion" element={<RutaProtegida usuario={usuario} roles={[ROLES.PLANIFICADOR]} />}>
                         <Route path="grupos" element={<PaginaGrupos />} />
                         <Route path="grupos/:id" element={<PaginaDetalleGrupo enlazarPerfil />} />
+                        <Route path="medicos" element={<PaginaMedicos />} />
                         <Route path="medicos/:id" element={<PaginaPerfil />} />
+                        <Route path="medicos/:id/editar" element={<PaginaEditarMedico />} />
                     </Route>
 
 
